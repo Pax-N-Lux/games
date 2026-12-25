@@ -1,0 +1,7 @@
+# Games
+
+| Project | Gameplay | Included here |
+| --- | --- | --- |
+| [Iron Ridge III — Night Hunter](iron-ridge/) | Command a tank in a moonlit desert village. | Documentation only |
+| [Geopolitics](geopolitics/) | Lead a fictional nation or watch international relations unfold. | Documentation only |
+| [Gridiron Dash 0.4.9](gridiron-dash/) | Call plays and steer the ball carrier in 11-on-11 football. | Playable HTML and documentation |
