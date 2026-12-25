@@ -12,7 +12,7 @@ h1{font:italic 1000 clamp(25px,5vw,54px)/1 Arial,sans-serif;letter-spacing:-.06e
 em{color:#ffd356}
 small,aside{font:bold 13px monospace;letter-spacing:2px;color:#b9c4df}
 aside{text-align:right}
-canvas{display:block;width:100%;image-rendering:pixelated;border-radius:12px;margin:22px 0;box-shadow:0 6px #070c19}
+canvas{display:block;width:100%;border-radius:12px;margin:22px 0;box-shadow:0 6px #070c19}
 nav{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:14px 0 22px}
 button{color:inherit;font:inherit;background:#202a43;border:2px solid transparent;border-radius:10px;padding:15px 4px;cursor:pointer;touch-action:none;user-select:none}
 button:hover{background:#313c59}
@@ -31,7 +31,7 @@ progress{accent-color:#55e8b8;width:100%}
 </style>
 <main>
 <header><h1>🏁 DERBY <em>DASH</em></h1><aside> SUNSET PARK<br>2 LAPS • 1,000 M</aside></header>
-<canvas width="640" height="360" aria-label="Five horses racing two laps around Sunset Park"></canvas>
+<canvas width="1920" height="1080" aria-label="Five horses racing two laps around Sunset Park"></canvas>
 <section><small id="label">CHOOSE YOUR HORSE</small><small id="best"></small></section>
 <nav></nav>
 <div id="meter" hidden><progress max="100" value="100" aria-label="Stamina"></progress></div>
@@ -111,7 +111,7 @@ window.onkeydown=e=>{
 }
 window.onkeyup=e=>{if(e.code==='Space')hold(false)}
 function frame(now){
- const dt=Math.min(.05,(now-last)/1000);last=now
+ const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now
  const sprint=held&&energy>0
  energy=Math.min(100,Math.max(0,energy+dt*(sprint?-22:held?0:12)))
  $('#meter progress').value=energy
@@ -180,69 +180,154 @@ function stadium(r,color,width=0){
  else{ctx.fillStyle=color;ctx.fill()}
 }
 const cream='#fff0bf',navy='#18213a'
+const scale=3
+ctx.scale(scale,scale)
+function oval(x,y,w,h,fill,angle=0){
+ ctx.beginPath();ctx.ellipse(x,y,w,h,angle,0,Math.PI*2)
+ ctx.fillStyle=fill;ctx.fill()
+}
+function shade(x,y,r,...colors){
+ const g=ctx.createRadialGradient(x,y,0,x,y,r)
+ colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c))
+ return g
+}
+function line(x,y,u,v,width,color){
+ ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath()
+ ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.stroke()
+}
 function landscape(){
- box(0,0,640,360,'#226046')
- for(let i=0;i<640;i+=24)box(i,0,12,360,'#276849')
- stadium(166,navy)
- stadium(163,cream)
- for(let i=4;i>=0;i--)stadium(80+i*20,i%2?'#bf6945':'#cf7950')
- for(let i=0;i<1300;i++){
-  const p=position(i*31.73,(i*47%99)/20-.45)
-  box(p.x,p.y,2,1,i%2?'#aa573d':'#df9362')
+ let seed=17
+ const rand=()=> (seed=seed*16807%2147483647)/2147483647
+ const grass=ctx.createLinearGradient(0,0,320,360)
+ grass.addColorStop(0,'#849c44');grass.addColorStop(1,'#426b35')
+ box(0,0,640,360,grass)
+ for(let x=-360;x<640;x+=34)poly('#ffffff12',x,0,x+17,0,x+377,360,x+360,360)
+ stadium(167,'#22371666',5)
+ stadium(164,'#b5a17c',4)
+ stadium(159,'#614733',3)
+ for(let j=0;j<300;j++){
+  const r=60+j/3
+  const light=48+rand()*6+3*Math.cos(r*.3)-Math.max(0,5-Math.min(r-60,160-r))*2
+  stadium(r,'hsl(28 39% '+light+'%)',.75)
  }
- ctx.setLineDash([7,7])
- for(let r=80;r<160;r+=20)stadium(r,'#ffbd82',1)
- ctx.setLineDash([])
- stadium(60,cream);stadium(57,'#184f42');stadium(53,'#39875a')
- for(let i=0;i<20;i++)for(let j=0;j<3;j++)box(360+j*5,240+i*5,5,5,(i+j)%2?navy:cream)
- for(const x of [8,548])for(const y of [6,319]){
-  ctx.save();ctx.translate(x,y);ctx.scale(.82,.78);ctx.translate(-x,-y)
-  box(x,y,100,44,navy)
-  for(let row=0;row<4;row++){
-   box(x+3,y+row*9+5,94,7,'#424a65')
-   for(let k=0;k<13;k++){
-    const px=x+5+k*7,py=y+row*9+5
-    box(px,py,4,5,silks[(k*13+row*3+x+y)%5]);box(px+1,py-2,2,3,cream)
+ for(let i=0;i<19000;i++){
+  const p=position(rand()*500,rand()*5-.5)
+  oval(p.x,p.y,rand()*1.6,.15+rand()*.3,rand()<.5?'#50290732':'#ffebbf38',p.a+rand()*.3)
+ }
+ // Fine grain and irregular patches of turf and soil.
+ const pixels=ctx.getImageData(0,0,canvas.width,canvas.height)
+ const data=pixels.data
+ for(let j=0;j<data.length;j+=4){
+  const x=j/4%canvas.width,y=Math.floor(j/4/canvas.width)
+  const n=(rand()+rand()-1)*36+5*Math.sin(x*.049+y*.021)*Math.sin(y*.067)+4*Math.cos(x*.21)*Math.sin(y*.14)
+  for(let k=0;k<3;k++)data[j+k]+=n
+ }
+ ctx.putImageData(pixels,0,0)
+ for(let i=0;i<20;i++)for(let j=0;j<3;j++)box(360+j*5,240+i*5,5,5,(i+j)%2?'#231e1bda':'#fff8e3dd')
+ for(const r of [60,160]){
+  ctx.save();ctx.translate(3,4);stadium(r,'#301a0c50',1.7);ctx.restore()
+  for(let m=0;m<500;m+=4){
+   const p=position(m,(r-70)/20)
+   line(p.x,p.y,p.x+3,p.y+4,1,'#27160760')
+   oval(p.x,p.y,1.1,1.1,'#fffdec')
+  }
+  stadium(r,'#665749',2.3);stadium(r,'#fffdf1',1.5)
+ }
+ function tree(x,y,r){
+  oval(x+5,y+7,r*1.2,r,shade(x+5,y+7,r*1.2,'#10210cc9','#14290d88','#10210900'))
+  oval(x,y,r*.9,r*.9,'#243b18')
+  for(let j=0;j<340;j++){
+   const a=rand()*6.28,d=Math.sqrt(rand())*r,u=Math.cos(a)*d,v=Math.sin(a)*d
+   oval(x+u,y+v,.3+rand()*1.7,.3+rand()*1.4,'hsl('+(75+rand()*25)+' 48% '+(25+rand()*17-13*(u+v)/r)+'%)')
+  }
+ }
+ for(const x of [170,470]){
+  oval(x,180,31,40,'#cdb78c')
+  oval(x,180,28,37,'#53682d')
+  for(let j=0;j<8;j++)tree(x+19*Math.sin(j*.785),180+27*Math.cos(j*.785),7+rand()*4)
+  oval(x,180,13,15,'#e5d6b5');oval(x,180,11,13,'#398486')
+  for(let j=0;j<150;j++)oval(x+rand()*14-7,180+rand()*16-8,rand()*2,.35,'#ffffff68')
+ }
+ for(const x of [0,640])for(const y of [0,360]){
+  ctx.save();ctx.translate(x,y);ctx.scale(x?-1:1,y?-1:1)
+  box(0,0,79,40,'#343339')
+  for(let j=0;j<7;j++){
+   box(0,j*5,78,1,'#a59c8b')
+   for(let k=0;k<23;k++){
+    const u=k*3.4,v=j*5+rand()*2
+    oval(u,v,1.7,2,rand()<.6?['#eee9da','#28334c','#807970'][k%3]:silks[j%5])
+    oval(u,v+.6,1,1,rand()<.5?'#42291a':'#e4b688')
    }
   }
-  box(x,y,100,4,'#ee6058')
+  box(0,35,79,3,'#f8efd7')
+  for(let k=0;k<6;k++)tree(6+k*10,51+rand()*6,6+rand()*3)
   ctx.restore()
  }
- for(const x of [174,466]){
-  for(let i=0;i<3;i++){
-   const u=x+(i-1)*17,v=180+(i%2?10:-8)
-   box(u-10,v-8,22,22,'#164936');box(u-12,v-10,22,20,'#28663a')
-   box(u-9,v-13,15,15,'#75ab46');box(u-6,v-12,7,5,'#abc95a')
-  }
- }
- box(208,140,224,81,'#174933');box(208,137,224,81,cream);box(211,140,218,75,navy)
+ const vignette=shade(320,163,375,'#fff2c30b','#ffa95506','#130e094d')
+ box(0,0,640,360,vignette)
+ ctx.shadowColor='#13231099';ctx.shadowBlur=14;ctx.shadowOffsetY=10
+ box(208,137,224,81,'#dfc48a')
+ ctx.shadowColor='transparent';box(209,138,222,79,'#102922')
 }
 landscape()
-const field=ctx.getImageData(0,0,640,360)
+const field=document.createElement('canvas')
+field.width=canvas.width;field.height=canvas.height
+field.getContext('2d').drawImage(canvas,0,0)
 function horse(i){
  const p=position(dist[i],i===pick?lane:i)
- ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a)
- const run=phase==='race'&&!finish[i],stride=run?Math.sin(time*22+i)*4:0
- const dark='#281e2e',coat=coats[i]
+ const running=phase==='race'&&!finish[i],t=time*19+i
+ const coat=['#9f4722','#ddd8cb','#433e3d','#c08343','#73361e'][i],ink='#211713'
+ const silk=silks[i]
+ ctx.save();ctx.translate(p.x,p.y)
+ ctx.lineCap='round'
+ ctx.save();ctx.translate(3,4);ctx.rotate(p.a)
+ oval(-16,0,16,5,'#29150660');oval(-5,0,6,2,'#29150660')
+ ctx.restore()
+ ctx.rotate(p.a);ctx.translate(-15,0)
  if(i===pick){
-  ctx.strokeStyle='#ffed52';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(-16,0,19,9,0,0,Math.PI*2);ctx.stroke()
-  poly('#ffed52',-36,0,-43,-5,-43,5)
+  ctx.strokeStyle='#ffe55a';ctx.lineWidth=1.25;ctx.beginPath();ctx.ellipse(-1,0,18,9,0,0,Math.PI*2);ctx.stroke()
+  poly('#ffed52',-21,0,-28,-5,-28,5)
  }
- ctx.translate(-15,0)
- for(const side of [-1,1]){
-  box(-10+side*stride,side*6-1,6,2,dark)
-  box(4-side*stride,side*6-1,6,2,dark)
+ if(running)for(let k=0;k<15;k++){
+  const f=(time*3+k*.37)%1
+  ctx.globalAlpha=.24*(1-f)
+  oval(-11-f*22,Math.sin(k*11)*(3+f*4),.8+f*3,.7+f*2,'#ffdfaa')
  }
- poly(dark,-6,-3,-19,stride/2,-15,3,-6,2)
- box(-10,-5,18,10,dark);box(-9,-4,16,8,coat)
- box(6,-3,8,6,dark);box(7,-2,8,4,coat);box(13,-2,2,4,dark)
- box(8,-4,2,8,coat);box(10,-1,4,2,cream)
- box(-6,-5,9,10,silks[i]);box(-3,-6,4,2,cream);box(-3,4,4,2,cream)
- box(0,-4,7,8,dark);box(1,-3,5,6,silks[i]);box(4,-2,1,4,cream)
+ ctx.globalAlpha=1
+ for(let k=0;k<4;k++){
+  const side=k%2?1:-1,hip=k<2?-6:5
+  const a=t+k*2,reach=running?Math.sin(a)*5:0
+  const knee=hip+reach*.6+(hip>0?2:-2),foot=hip+reach+(hip>0?3:-3)
+  line(hip,side*2,knee,side*4.5,2,coat)
+  line(knee,side*4.5,foot,side*5,1.1,ink)
+  oval(foot,side*5,.85,.65,'#302823')
+ }
+ for(let k=-3;k<=3;k++){
+  const sway=running?Math.sin(t*.5)*2:0
+  line(-8,0,-17+Math.abs(k)*.6,sway+k*.48,.78,k===1?'#684733':ink)
+ }
+ const muscle=(x,y,w,h)=>oval(x,y,w,h,shade(x-1,y-1.6,h*1.65,i===1?'#fffef5':'#e6af8377',coat,ink))
+ oval(-2,0,8.5,4.4,coat)
+ muscle(-6,0,4.8,4.4);muscle(4,0,4.8,4)
+ oval(8,0,5,2.6,coat);line(4,0,10,0,1.3,ink)
+ muscle(11,0,3.7,2.2)
+ oval(14,0,1.4,1.5,ink)
+ line(13,-1.5,13,1.5,.45,cream)
+ for(const s of [-1,1]){
+  oval(10,s*2,1.3,.55,ink,s*.6)
+  line(12,s*1.6,5,s*3,.45,ink)
+  line(-1,s*2,-3,s*4,1.8,'#fff9ee')
+  line(-3,s*4,0,s*4.6,1.3,ink)
+  line(1,s*1.6,5,s*3,1.5,silk)
+ }
+ oval(-1,0,4,3.5,'#372018')
+ oval(.5,0,3.7,2.9,shade(0,-1,4,'#fff',silk,'#251c24'))
+ oval(4,0,2.6,2.3,ink)
+ oval(3.5,0,2.3,2.3,shade(3,-1,3,'#fff',silk,'#352526'))
  ctx.restore()
 }
 function draw(){
- ctx.putImageData(field,0,0)
+ ctx.drawImage(field,0,0,640,360)
  ctx.textAlign='center'
  ctx.fillStyle='#ffd356';ctx.font='italic 900 17px Arial'
  ctx.fillText(phase==='ready'?'SUNSET PARK':(dist[pick]>=500?'LAP 2 / 2':'LAP 1 / 2')+'   •   '+(finish[pick]||time).toFixed(2)+' s',320,162)
