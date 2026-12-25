@@ -1,6 +1,6 @@
 # Back Nine 3D · Ridgewater Golf Club
 
-Ridgewater v15 is a single-player browser golf game. Play 18 holes on one coastal course (par 72, 6,905 scorecard yards), follow the spinning ball in slow motion or fly a drone around both nines. The version number describes the local build. Its GitHub checkpoint has not been established.
+Ridgewater v19 is a single-player browser golf game. Play 18 holes on one coastal course (par 72, 6,905 scorecard yards), follow the spinning ball in slow motion or fly a drone around both nines. The version number describes the local build. Its GitHub checkpoint has not been established.
 
 ## Run locally
 
@@ -14,13 +14,13 @@ Open [the game](http://localhost:3000/golf/), [the drone](http://localhost:3000/
 
 ## Play
 
-Choose a golfer and tee off. Drag the scene or tap the mini-map to aim. Pull down on the orange swing button and flick up to hit. The menu offers three-click and manual power modes, shot shaping, lighting, golfer visibility and audio. Audio starts after interaction. Open the scorecard from the score button. Reloading starts a new round.
+Choose a golfer and tee off. Drag the scene or tap the mini-map to aim. Choose a club, confirm with **Set aim**, adjust power and select **Hit shot**. The putter is selected automatically on greens. Changing aim or club returns the golfer to the hands-on-hips stance. The menu offers three-click and mouse swing modes, shot shaping, lighting, golfer visibility and audio. Audio starts after interaction. Open the scorecard from the score button. Reloading starts a new round.
 
 In drone mode drag to look, use W/S to fly, A/D to turn and Q/E to change altitude. The course map jumps to a hole for viewing. Return resumes the current round.
 
 ## Project files
 
-- `output/index.html` forwards to `output/golf/`. The two entry pages there load the same game and nine local images.
-- `work/p15.py` packages offline play. The 12 CommonJS scripts in `work/` exercise the game and log diagnostics.
+- `output/index.html` forwards to `output/golf/`. The two entry pages there load the same game and ten local images.
+- `work/p19.py` packages offline play. The 12 CommonJS scripts in `work/` exercise the game and log diagnostics.
 - [HANDOFF.md](HANDOFF.md) explains the design, source inventory and verification results.
 - [ROADMAP.md](ROADMAP.md) lists open work. [DEPLOYMENT.md](DEPLOYMENT.md) covers packaging, tests and transfer risks.

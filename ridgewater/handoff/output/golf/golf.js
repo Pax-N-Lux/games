@@ -47,7 +47,7 @@ const holes=plans.map(([name,X,Y,U,V,path,rise,w],i)=>{
  return {name,X,Y,D,rot,par,yards,pos,mid,width,hazards,rise,i,world:(x,z)=>[X+c*z-s*x,Y+s*z+c*x],local:(x,y)=>[(y-Y)*c-(x-X)*s,(x-X)*c+(y-Y)*s]}
 })
 
-let sky,trees,turf,coast,players,W,H,F,img,pix,land,grove=[],angle,cx,cy,alt,S,C,st,ct,n,h,D,ball,shots,results=[],club,lie,putt,base,aim,power,wind,head,phase='ready',mode=1,shape=0,light=1,sound=true,show=true,person=0,ac,flight,replaying=false,since,elapsed,last=0,keys=new Set(),pilot=false,pos=0,idx=0,auto=true,turn=0,pitch=.42,zCam=140,drag,pull,dirty=true,started=false
+let sky,trees,turf,coast,players,W,H,F,img,pix,land,grove=[],angle,cx,cy,alt,S,C,st,ct,n,h,D,ball,shots,results=[],club,lie,putt,base,aim,power,wind,head,phase='ready',mode=2,shape=0,light=1,sound=true,show=true,person=0,ac,flight,replaying=false,since,elapsed,last=0,keys=new Set(),pilot=false,pos=0,idx=0,auto=true,turn=0,pitch=.42,zCam=140,drag,pull,dirty=true,started=false
 try{person=+localStorage.getItem('ridgewater.golfer')||0}catch{}
 const atlas=document.createElement('canvas'),a=atlas.getContext('2d',{willReadFrequently:true}),scale=1.5,sw=atlas.width=3750,sh=atlas.height=2325
 function oval(c,x,y,w,h,col){c.beginPath();c.ellipse(x,y,w,h,0,0,PI*2);c.fillStyle=col;c.fill()}
@@ -157,7 +157,7 @@ function popup(title,body,buttons){
 panel.oncancel=e=>{if(!started||phase==='done')e.preventDefault()}
 function picker(){
  let selected=person
- popup('Choose your golfer','<small>BACK NINE 3D · RIDGEWATER GC</small><div id="lineup"></div><p id="bio"></p>',[['Tee off',()=>{person=selected;started=true;show=true;try{localStorage.setItem('ridgewater.golfer',person)}catch{}ui()}],['Explore the course by drone',()=>tour(n)]])
+ popup('Choose your golfer','<small>BACK NINE 3D · RIDGEWATER GC</small><div id="lineup"></div><p id="bio"></p>',[['Tee off',()=>{if(selected!==person)addressed=false;person=selected;started=true;show=true;try{localStorage.setItem('ridgewater.golfer',person)}catch{}ui()}],['Explore the course by drone',()=>tour(n)]])
  let select=i=>{selected=i;let [name,home,text]=roster[i];$('bio').textContent=home+' · '+text;panel.querySelector(':scope > button').textContent=(started?'Play as ':'Tee off as ')+name;Array.from($('lineup').children).forEach((el,j)=>el.className=i===j?'accent':'')}
  roster.forEach(([name],i)=>{let b=document.createElement('button');b.innerHTML='<span style="background-position:'+i%2*100+'% '+floor(i/2)*100+'%"></span>'+name;b.onclick=()=>select(i);$('lineup').append(b)})
  select(selected)}
@@ -212,8 +212,11 @@ function surface(x,z){
 function height(x,z){let t=clamp((hypot(x,D-z)-14)/26,0,1);let r=clamp(z/D,0,1);return h.rise*r*r*(3-2*r)+(1-t)*(.16*sin(x*.14+n)*cos((z-D)*.12)+.006*(z-D)*cos(n))+t*min(1,abs(z)/55)*(1.25*sin(z*.036+n)+.6*cos(x*.07+z*.024))}
 function cap(i){return i===13?min(24,max(1,Math.ceil(distance()*1.35))):clubs[i][1]*(['Rock','Sand'].includes(lie)?(i<9?.47:.72):lie==='Rough'?.83:1)}
 function hole(i){n=i;h=holes[i];D=h.D;wind=round(7*sin(i*2.7+.45));head=round(5*cos(i*1.45+1));shots=0;ball={x:0,z:0};flight=null;$('note').textContent='';ready()}
+let chosen=false, addressed=false
 function ready(){
- phase='ready';lie=surface(ball.x,ball.z);club=lie==='Green'?13:['Rock','Sand'].includes(lie)?11:lie==='Tee'?0:1
+ addressed=false
+ pull=null
+ phase='ready';lie=surface(ball.x,ball.z);chosen=lie==='Green';club=chosen?13:['Rock','Sand'].includes(lie)?11:lie==='Tee'?0:1
  while(club<12&&cap(club+1)>=distance()*.96)club++
  let z=min(D,ball.z+cap(club)),landing=h.mid(z)
  if(n===4&&lie==="Tee"){z=155;landing=z*Math.tan(27*rad);club=5}
@@ -223,7 +226,7 @@ function ready(){
  base=atan2(landing-ball.x,z-ball.z);aim=0;shape=0;setup()}
 function setup(){
  putt=club===13;power=clamp(round(100*(distance()/(cap(club)*(club<4?1.082:1)))**(putt?1:.5)),1,100)
- $('club').options[13].textContent='Putter · '+cap(13)*3+' ft';$('club').value=club;$('power').value=power;ui()}
+ $('club').options[13].textContent='Putter · '+cap(13)*3+' ft';$('club').value=chosen?club:'';$('power').value=power;ui()}
 function relative(){let s=results.reduce((a,v,i)=>a+v-layout[i][0],0);return s>0?'+'+s:s||'Even'}
 function ui(){
  dirty=true;let active=phase==='ready'
@@ -237,6 +240,13 @@ function ui(){
  $('replay').hidden=!active||!flight
  for(let id of ['club','aim','menu','fly','golfer','score','drone'])$(id).disabled=!active
  $('pin').hidden=!active
+ $('swing').disabled=active&&!chosen
+ if(active&&!addressed){
+   $('hint').textContent=chosen?'Drag to aim or tap the map':'Choose a club and aim'
+   $('swing').textContent=chosen?'Set aim · '+aim.toFixed(1)+'°':'Select a club first'
+   $('meter').hidden=true
+   $('power').hidden=true
+ }
 }
 // Index the rendered grove in hole coordinates. Include the whole crown
 // in each overlapped cell, with padding for a 1/120 second flight step.
@@ -353,6 +363,14 @@ const stance=[
  [[79,176,96,105],[76,176,93,106],[74,176,84,106],[68,176,87,106],[62,176,88,106]],
  [[78,174,93,102],[76,174,90,101],[72,174,84,97],[68,174,88,102],[64,174,84,100]]
 ]
+function idleGolfer(id,X,Y,K){
+ const size=min(H*.47,W*.59,K*2.18), scale=size/704
+ const x=max(size*.26,X-min(W*.28,size*.52)), y=Y+size*.044
+ const center=[365,837,1329,1809][id]
+ oval(g,x-size*.025,y-2*scale,size*.20,size*.021,'#12231142')
+ for(const side of [-1,1])oval(g,x+side*size*.098,y-2*scale,size*.052,size*.01,'#11250e99')
+ g.drawImage(idleSheet,center-194,0,388,724,x-194*scale,y-712*scale,388*scale,724*scale)
+}
 function puttingStroke(t,id,origin){
  const [x,y,k]=origin
  if(k<=0)return
@@ -490,7 +508,9 @@ function draw(t){
  if(!busy){let pts=[]
  for(let i=1;i<30;i++){let l=i*(isPutt?.25:1.3);pts.push(P(p.x+l*sin(a),p.z+l*cos(a)))}
  g.setLineDash([4,6]);line(g,pts,'#fffbd6bb',2);g.setLineDash([])}
- if(show&&isPutt){
+ if(show&&!busy&&!addressed){
+   idleGolfer(person,X,Y,K)
+ }else if(show&&isPutt){
  let start=busy?flight.track[0]:p
  if(phase!=='flight'||elapsed<.48)puttingStroke(t,busy?flight.person:person,P(start.x,start.z))
  }else if(show&&(!busy||elapsed<.13)){
@@ -518,7 +538,7 @@ function draw(t){
  m.save();m.translate(A,381);m.scale(side,-B);m.transform(-s,cc,cc,s,0,0);m.scale(1/scale,1/scale)
  m.drawImage(atlas,-(h.X+200)*scale,-(h.Y+200)*scale);m.restore()
  oval(m,A,19,7,7,'#fff')
- let target=cap(club)*(power/100)**(putt?1:2)
+ let target=!chosen?distance():cap(club)*(power/100)**(putt?1:2)
  let dest=[A+(p.x+target*sin(a))*side,381-(p.z+target*cos(a))*B],from=[A+p.x*side,381-p.z*B]
  if(!busy){line(m,[from,dest],'white',2);oval(m,...dest,6,6,'#ffb663')}
  oval(m,...from,7,7,'white')
@@ -529,11 +549,12 @@ function reset(){results=[];started=false;hole(0);picker()}
 $('menu').onclick=()=>{
  popup('Back Nine 3D','<small>SWING</small><select id="method"><option>Three click</option><option>Mouse / touch swing</option><option>Aim and power</option></select><p>Pull down on the orange button, flick up and release. In three-click mode, click to start, set power and strike at 50%. Drag the course to aim.</p><small>COURSE LIGHT</small><select id="light"><option>Morning mist</option><option>Afternoon</option><option>Golden hour</option></select><small>SHOT SHAPE</small><select id="shape"><option>Draw</option><option>Straight</option><option>Fade</option></select><label><input type=checkbox id="show" style="width:auto"> Show golfer</label>',[['Play',()=>{mode=$('method').selectedIndex;light=$('light').selectedIndex;shape=$('shape').selectedIndex-1;show=$('show').checked;ui()}],[sound?'Mute audio':'Enable audio',toggleSound],['Restart round',()=>popup('Restart round?','This clears the scorecard.',[['Resume'],['Restart',reset]])]])
  $('method').selectedIndex=mode;$('light').selectedIndex=light;$('shape').selectedIndex=shape+1;$('show').checked=show}
-$('club').innerHTML=clubs.map(([name,d],i)=>'<option value="'+i+'">'+name+' · '+d+' yd</option>').join('')
-$('club').onchange=e=>{club=+e.target.value;setup()}
+$('club').innerHTML='<option value="" disabled>Choose club</option>'+clubs.map(([name,d],i)=>'<option value="'+i+'">'+name+' · '+d+' yd</option>').join('')
+$('club').onchange=e=>{chosen=true;addressed=false;club=+e.target.value;setup()}
 $('golfer').onclick=picker;$('drone').onclick=()=>tour(n);$('score').onclick=card
 $('aim').oninput=e=>setAim(+e.target.value)
-function setAim(a){if(phase==='ready'){aim=clamp(a,-45,45);ui()}}
+function setAim(a){if(phase==='ready'){let next=clamp(a,-45,45)
+ if(next!==aim){addressed=false;pull=null;aim=next;ui()}}}
 $('power').oninput=e=>{power=+e.target.value;ui()}
 map.onclick=e=>{let a=atan2((e.offsetX/map.clientWidth*240-120)/mini.side-ball.x,(381-e.offsetY/map.clientHeight*400)/mini.B-ball.z)-base;setAim(atan2(sin(a),cos(a))/rad)}
 $('fly').onclick=()=>{phase='fly';since=performance.now();ui()}
@@ -661,16 +682,20 @@ function hit(){
  unlock()
  if(phase==='flight'){elapsed=flight.track.length/120;return}
  if(phase==='fly'){phase='ready';ui();return}
+ if(phase==='ready'&&!addressed){
+   if(chosen){addressed=true;ui()}
+   return
+ }
  if(phase==='ready'){if(mode===2)strike(power/100,0);else if(!mode){phase='power';since=performance.now();ui()}}
  else if(phase==='power'){lock=wave();phase='strike';since=performance.now();ui()}
  else if(phase==='strike')strike(lock,wave()*2-1)}
 let s=$('swing')
 s.onclick=hit
-s.onpointerdown=e=>{if(mode!==1||phase!=='ready')return;unlock();s.setPointerCapture(e.pointerId);pull={x:e.clientX,y:e.clientY,b:e.clientY,t:performance.now()}}
+s.onpointerdown=e=>{if(!addressed||mode!==1||phase!=='ready')return;unlock();s.setPointerCapture(e.pointerId);pull={x:e.clientX,y:e.clientY,b:e.clientY,t:performance.now()}}
 s.onpointermove=e=>{if(!pull)return;if(e.clientY>pull.b){pull.b=e.clientY;pull.t=performance.now()}$('meter').value=(pull.b-pull.y)/.29}
 s.onpointerup=e=>{if(!pull)return;let {x,y,b,t}=pull;pull=null;if(b-e.clientY>8&&b-y>2)strike(min(1,(b-y)/29)*clamp((b-e.clientY)*4/max(1,performance.now()-t),.5,1),clamp((e.clientX-x)/55,-1,1));else ui()}
 s.onpointercancel=()=>pull=null
-onkeydown=e=>{if(panel.open)return;let k=e.key.toLowerCase()
+onkeydown=e=>{if(panel.open||e.target.matches('select,input'))return;let k=e.key.toLowerCase()
  if(pilot&&'wasdqe'.includes(k)){auto=null;keys.add(k)}
  if(k===' '&&!e.repeat){e.preventDefault();if(pilot)auto=!auto;else hit()}
  if(!pilot&&k.startsWith('arrow'))setAim(aim+(k==='arrowleft'?-.5:.5))}
@@ -689,8 +714,9 @@ function animate(t){
  finish()}}
  if(dirty||['flight','swing','fly'].includes(phase)){draw(t);dirty=false}}
  requestAnimationFrame(animate)}
-Promise.all(['ridge.jpg','trees.png','turf.jpg','coast.png','p0.png','p1.png','p2.png','p3.png'].map(src=>new Promise((ok,no)=>{let im=new Image;im.onload=()=>ok(im);im.onerror=no;im.src=src}))).then(images=>{
- ;[sky,trees,turf,coast,...players]=images;build();onresize=resize;resize();hole(0);panel.close()
+let idleSheet
+Promise.all(['idle.png','ridge.jpg','trees.png','turf.jpg','coast.png','p0.png','p1.png','p2.png','p3.png'].map(src=>new Promise((ok,no)=>{let im=new Image;im.onload=()=>ok(im);im.onerror=no;im.src=src}))).then(images=>{
+ ;[idleSheet,sky,trees,turf,coast,...players]=images;build();onresize=resize;resize();hole(0);panel.close()
  let params=new URLSearchParams(location.search)
  if(location.pathname.endsWith('drone.html')||params.has('map')){tour(clamp(+params.get('hole')-1||0,0,17));if(params.has('map'))$('overview').click()}else picker()
  requestAnimationFrame(animate)

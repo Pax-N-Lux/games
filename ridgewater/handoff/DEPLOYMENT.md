@@ -13,11 +13,11 @@ Development used an authenticated Cloud preview on port 3000. Sleep or startup d
 Run in a clean copy at project root with Python 3. The script writes generated files and can overwrite an existing same-version package.
 
 ```sh
-python3 work/p15.py
-python3 -m zipfile -t output/Ridgewater-15.zip
+python3 work/p19.py
+python3 -m zipfile -t output/Ridgewater-19.zip
 ```
 
-Extract and open Ridgewater.html in a modern browser permitting local files. The script inlines JS and image data and adds a short README.txt. The drone is reachable from the picker. Do not edit the generated HTML as source. Both entry pages currently request golf.js?v=15. Future releases must update both references and the literal match in the packager together. Changing only the URL query on the page does not select an older game. Keep generated releases separate from source history.
+Extract and open Ridgewater.html in a modern browser permitting local files. The script inlines JS and image data and adds a short README.txt. The drone is reachable from the picker. Do not edit the generated HTML as source. Both entry pages currently request golf.js?v=19. Future releases must update both references and the literal match in the packager together. Changing only the URL query on the page does not select an older game. Keep generated releases separate from source history.
 
 ## Verification environment
 

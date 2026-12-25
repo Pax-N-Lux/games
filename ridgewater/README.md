@@ -1,4 +1,4 @@
-# Ridgewater Golf Club v15
+# Ridgewater Golf Club v19
 
 Play 18 holes on a par-72 coastal course or explore both nines by drone.
 
