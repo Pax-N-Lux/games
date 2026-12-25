@@ -56,18 +56,41 @@ names.forEach((name,i)=>{
  button.onclick=()=>{pick=i;reset()}
  $('nav').append(button)
 })
-let lane,target,notice=0
+let lanes,targets,decision,notice=0
 const gap=15
+// Reserve both lanes during a move so two runners cannot merge into one gap.
+function occupies(i,row){
+ return Math.floor(lanes[i])===row||Math.ceil(lanes[i])===row||targets[i]===row
+}
+function clear(i,row){
+ return row>=0&&row<names.length&&!dist.some((d,j)=>
+  j!==i&&!finish[j]&&occupies(j,row)&&Math.abs(d-dist[i])<gap+4)
+}
 function shift(step){
- if(phase!=='race'||lane!==target)return
- const next=lane+step
+ if(phase!=='race'||lanes[pick]!==targets[pick])return
+ const next=lanes[pick]+step
  if(next<0||next>4)return
- if(next!==pick&&!finish[next]&&Math.abs(dist[next]-dist[pick])<gap+5){
-  notice=time+.7
-  return
- }
- target=next
+ if(!clear(pick,next)){notice=time+.7;return}
+ targets[pick]=next
  notice=0
+}
+function room(i,row){
+ let free=Infinity
+ for(let j=0;j<dist.length;j++){
+  if(!finish[j]&&dist[j]>dist[i]&&occupies(j,row))free=Math.min(free,dist[j]-dist[i])
+ }
+ return free
+}
+function steer(i){
+ const row=lanes[i]
+ if(i===pick||finish[i]||row!==targets[i]||time<decision[i])return
+ decision[i]=time+.22+Math.random()*.2
+ const ahead=room(i,row)
+ const inside=clear(i,row-1)&&room(i,row-1)>28
+ if(inside&&(ahead<31||row>rivals[i][2]))targets[i]--
+ else if(row<rivals[i][2]&&clear(i,row+1)&&room(i,row+1)>34)targets[i]++
+ else if(ahead<31&&clear(i,row+1)&&room(i,row+1)>ahead+5)targets[i]++
+ if(targets[i]!==row)decision[i]=time+.85
 }
 $('#inside').onclick=()=>shift(-1)
 $('#outside').onclick=()=>shift(1)
@@ -75,7 +98,7 @@ function controls(active){
  $('#inside').hidden=$('#outside').hidden=!active
 }
 function reset(){
- lane=target=pick;notice=0;controls(false)
+ lanes=names.map((_,i)=>i);targets=lanes.slice();decision=names.map(()=>0);notice=0;controls(false)
  phase='ready';time=0;dist=names.map(()=>0);finish=names.map(()=>0)
  document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',i===pick))
  action.textContent='Start race ▶';label.textContent='CHOOSE YOUR HORSE'
@@ -85,7 +108,7 @@ function reset(){
 }
 function start(){
  controls(true);phase='race';energy=100;time=0;last=performance.now()
- rivals=names.map(()=>[52+Math.random()*4,Math.random()*6])
+ rivals=names.map(()=>[54.8+Math.random()*4,Math.random()*6,Math.floor(Math.random()*4.6)])
  $('nav').hidden=true;$('#meter').hidden=false
  action.textContent='Hold to sprint';statusLine.textContent=names[pick]+' is racing!'
  requestAnimationFrame(frame)
@@ -115,22 +138,21 @@ function frame(now){
  const sprint=held&&energy>0
  energy=Math.min(100,Math.max(0,energy+dt*(sprint?-22:held?0:12)))
  $('#meter progress').value=energy
- lane+=Math.sign(target-lane)*Math.min(Math.abs(target-lane),dt*4)
- const previous=dist.slice()
+ for(let i=0;i<names.length;i++)steer(i)
+ lanes=lanes.map((row,i)=>row+Math.sign(targets[i]-row)*Math.min(Math.abs(targets[i]-row),dt*3))
  let boxed=false
- rivals.forEach(([base,offset],i)=>{
+ // Resolve leaders first so a following horse can match their actual pace.
+ const order=names.map((_,i)=>i).sort((a,b)=>dist[b]-dist[a])
+ order.forEach(i=>{
   if(finish[i])return
-  let speed=i===pick?(sprint?70:46):base+7*Math.sin(time+offset)
-  const row=i===pick?lane:i
-  if(position(previous[i],row).bend)speed*=1.045-.023*row
-  // Keep a horse-length between runners sharing a lane.
-  const other=i===pick?Math.round(lane):pick
-  if(other!==i && (i===pick?other!==pick:Math.round(lane)===i) && !finish[other]){
-   const lead=previous[other]-previous[i]
-   if(lead>0 && lead<gap+speed*dt){
-    speed=Math.max(0,(lead-gap)/dt)
-    if(i===pick)boxed=true
-   }
+  const [base,offset]=rivals[i]
+  let speed=i===pick?(sprint?70:46):base+10*Math.sin(time*.79+offset)+(dist[i]>850?4:0)
+  const row=lanes[i]
+  if(position(dist[i],row).bend)speed*=1.002-.001*row
+  const free=Math.min(room(i,Math.floor(row)),room(i,Math.ceil(row)))
+  if(free<gap+speed*dt){
+   speed=Math.max(0,(free-gap)/dt)
+   if(i===pick)boxed=true
   }
   dist[i]+=speed*dt
   if(dist[i]>=1000){finish[i]=time+dt-(dist[i]-1000)/speed;dist[i]=1000}
@@ -274,7 +296,7 @@ const field=document.createElement('canvas')
 field.width=canvas.width;field.height=canvas.height
 field.getContext('2d').drawImage(canvas,0,0)
 function horse(i){
- const p=position(dist[i],i===pick?lane:i)
+ const p=position(dist[i],lanes[i])
  const running=phase==='race'&&!finish[i],t=time*19+i
  const coat=['#9f4722','#ddd8cb','#433e3d','#c08343','#73361e'][i],ink='#211713'
  const silk=silks[i]
