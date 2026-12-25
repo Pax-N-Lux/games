@@ -2,6 +2,10 @@
 
 Download [Derby-Dash.html](game/Derby-Dash.html) and open it in a browser. The game runs offline.
 
-Pick one of five horses and start the 1,000 m race. A yellow arrow marks your horse. Hold Space or press and hold the sprint button to accelerate. Release to refill the green stamina bar. Try short bursts and save some stamina for the finish.
+Pick a horse and race two 500 m laps around Sunset Park. The yellow ring marks your horse. The infield board lists the runners from first to last once the race begins.
 
-Select **Race again** to choose a new horse. The game saves your fastest time locally when browser storage is available.
+- Hold Space or the sprint button to accelerate. Release to recover stamina.
+- Press ↑ to move inside or ↓ to move outside, or use the on-screen buttons. Wait for a gap before changing lanes.
+- Inside lanes are faster on bends. If a slower horse blocks you, move out to pass.
+
+Select **Race again** to choose a new horse. Oval records are saved separately from straight-track times when browser storage is available.
