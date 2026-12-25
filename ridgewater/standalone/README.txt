@@ -1,0 +1,1 @@
+Extract and open Ridgewater.html in Chrome. Choose your golfer, start the round and select Drone for the course tour.

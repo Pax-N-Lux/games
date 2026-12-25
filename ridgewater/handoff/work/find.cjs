@@ -1,0 +1,4 @@
+(async()=>{let b=await require('playwright-core').chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});try{let p=await b.newPage({viewport:{width:1150,height:840}});p.on('pageerror',console.log);await p.goto('http://localhost:3000/golf/?v=14');await p.click('dialog > .accent');console.log(await p.evaluate(()=>{
+return [4,6].map(i=>{let out=[];for(let k=0;k<=7;k++)for(let l=-45;l<=45;l+=2){hole(i);club=k;aim=l;let f=simulate(1,0),p=f.track.at(-1);if(f.contacts.length||surface(p.x,p.z)!=='Fairway')continue
+let d=abs(p.x-h.mid(p.z));ball=p;ready();for(let j=2;j<8;j++){f=simulate(power/100,0);if(f.end==='Cup'){out.push([k,l,round(d),j]);break}if(f.end!=='Rest')break;ball=f.track.at(-1);ready()}}return out.sort((a,b)=>a[3]-b[3]||a[2]-b[2]).slice(0,5)})
+}))}finally{await b.close()}})()
